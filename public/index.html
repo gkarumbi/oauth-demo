@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OAuth 2.0 Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    h1 { font-size: 1.8rem; font-weight: 700; color: #58a6ff; margin-bottom: .25rem; }
+    .subtitle { color: #8b949e; font-size: .95rem; margin-bottom: 2rem; }
+
+    /* ── diagram ── */
+    .diagram {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .diagram h2 { font-size: 1rem; color: #8b949e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1.2rem; }
+
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .actor {
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: .6rem 1rem;
+      font-size: .85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .actor.highlight { border-color: #58a6ff; color: #58a6ff; }
+    .arrow { color: #6e7681; font-size: 1.2rem; flex-shrink: 0; }
+    .arrow-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .15rem;
+    }
+    .arrow-label small { font-size: .7rem; color: #6e7681; white-space: nowrap; }
+
+    /* ── action card ── */
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: .75rem; color: #e6edf3; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .65rem 1.4rem;
+      border-radius: 6px;
+      border: none;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-github { background: #238636; color: #fff; }
+    .btn-danger { background: #da3633; color: #fff; }
+    .btn-secondary { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+
+    /* ── not configured banner ── */
+    .banner {
+      background: #3d1f00;
+      border: 1px solid #9e4a06;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      font-size: .9rem;
+      line-height: 1.6;
+    }
+    .banner code {
+      background: #161b22;
+      padding: .1rem .35rem;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .banner a { color: #58a6ff; }
+
+    /* ── user profile ── */
+    .profile {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+    }
+    .profile img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid #30363d;
+    }
+    .profile-info h3 { font-size: 1.15rem; }
+    .profile-info a { color: #58a6ff; text-decoration: none; }
+    .profile-meta { display: flex; gap: 1.2rem; margin-top: .5rem; font-size: .85rem; color: #8b949e; }
+
+    /* ── steps ── */
+    .steps { margin-top: .75rem; }
+    .step {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      animation: fadeIn .4s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1f6feb;
+      color: #fff;
+      font-weight: 700;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: .1rem;
+    }
+    .step-body { flex: 1; }
+    .step-title { font-weight: 600; color: #58a6ff; margin-bottom: .3rem; }
+    .step-desc { font-size: .88rem; color: #8b949e; margin-bottom: .5rem; line-height: 1.55; }
+    .step-data {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: .75rem 1rem;
+      font-family: monospace;
+      font-size: .8rem;
+      color: #a5d6ff;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* ── timing bar ── */
+    .timing {
+      font-size: .8rem;
+      color: #6e7681;
+      margin-top: .5rem;
+      border-top: 1px solid #21262d;
+      padding-top: .75rem;
+    }
+
+    /* ── concept boxes ── */
+    .concepts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .concept {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: .9rem 1rem;
+    }
+    .concept h4 { font-size: .85rem; color: #58a6ff; margin-bottom: .4rem; }
+    .concept p { font-size: .8rem; color: #8b949e; line-height: 1.5; }
+
+    .error-msg { color: #f85149; font-size: .9rem; margin-bottom: 1rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>OAuth 2.0 Demo</h1>
+  <p class="subtitle">An interactive walkthrough of the Authorization Code flow using GitHub as the OAuth provider.</p>
+
+  <!-- Flow diagram -->
+  <div class="diagram">
+    <h2>Authorization Code Flow</h2>
+    <div class="flow">
+      <div class="actor highlight">Your Browser</div>
+      <div class="arrow-label">
+        <span class="arrow">→</span>
+        <small>1. Redirect</small>
+      </div>
+      <div class="actor">GitHub<br/>(Auth Server)</div>
+      <div class="arrow-label">
+        <span class="arrow">→</span>
+        <small>2. Code</small>
+      </div>
+      <div class="actor highlight">Your Server</div>
+      <div class="arrow-label">
+        <span class="arrow">⇄</span>
+        <small>3. Code→Token</small>
+      </div>
+      <div class="actor">GitHub<br/>(Token Server)</div>
+      <div class="arrow-label">
+        <span class="arrow">→</span>
+        <small>4. API call</small>
+      </div>
+      <div class="actor">GitHub API<br/>(Resource)</div>
+    </div>
+  </div>
+
+  <!-- Not configured banner -->
+  <div id="banner-config" class="banner hidden">
+    <strong>Setup required:</strong> You need to create a GitHub OAuth App and add credentials.<br/><br/>
+    1. Go to <a href="https://github.com/settings/developers" target="_blank">github.com/settings/developers</a> → <em>OAuth Apps</em> → <em>New OAuth App</em><br/>
+    2. Set <strong>Homepage URL</strong> to <code>http://localhost:3000</code><br/>
+    3. Set <strong>Authorization callback URL</strong> to <code>http://localhost:3000/callback</code><br/>
+    4. Copy <code>.env.example</code> to <code>.env</code> and paste in your <code>Client ID</code> and <code>Client Secret</code><br/>
+    5. Restart the server
+  </div>
+
+  <!-- Error message -->
+  <div id="error-msg" class="error-msg hidden"></div>
+
+  <!-- Action card — logged out -->
+  <div id="card-loggedout" class="card hidden">
+    <h2>Step 1 — Initiate the OAuth Flow</h2>
+    <p style="color:#8b949e;font-size:.9rem;margin-bottom:1rem;">
+      Click the button below. Your server will generate a random <strong>state</strong> value,
+      then redirect your browser to GitHub's authorization page.
+    </p>
+    <a href="/login" class="btn btn-github">
+      <svg height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      Login with GitHub
+    </a>
+  </div>
+
+  <!-- Action card — logged in -->
+  <div id="card-loggedin" class="card hidden">
+    <h2>Authenticated!</h2>
+    <div id="profile" class="profile" style="margin-bottom:1rem;"></div>
+    <a href="/logout" class="btn btn-danger" style="margin-right:.5rem;">Logout</a>
+    <a href="/login" class="btn btn-secondary">Run Flow Again</a>
+  </div>
+
+  <!-- Flow steps -->
+  <div id="flow-card" class="card hidden">
+    <h2>What just happened — step by step</h2>
+    <div id="steps" class="steps"></div>
+    <div id="timing" class="timing hidden"></div>
+  </div>
+
+  <!-- Key concepts -->
+  <div class="card">
+    <h2>Key OAuth 2.0 Concepts</h2>
+    <div class="concepts">
+      <div class="concept">
+        <h4>Authorization Code</h4>
+        <p>A short-lived, single-use code the auth server gives back after the user approves. Useless on its own — must be exchanged for a token.</p>
+      </div>
+      <div class="concept">
+        <h4>Access Token</h4>
+        <p>A credential your server uses to call APIs on the user's behalf. Should be kept server-side, never sent to the browser.</p>
+      </div>
+      <div class="concept">
+        <h4>State Parameter</h4>
+        <p>A random value your server generates and verifies on callback. Prevents Cross-Site Request Forgery (CSRF) attacks.</p>
+      </div>
+      <div class="concept">
+        <h4>Scope</h4>
+        <p>Declares what permissions your app is requesting. The user can see and approve/deny specific scopes.</p>
+      </div>
+      <div class="concept">
+        <h4>Client Secret</h4>
+        <p>Known only to your server. Never exposed to the browser. Used in the server-to-server token exchange.</p>
+      </div>
+      <div class="concept">
+        <h4>Redirect URI</h4>
+        <p>Where GitHub sends the user after approval. Must be pre-registered to prevent attackers from hijacking the code.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+
+  async function init() {
+    const res = await fetch('/status');
+    const data = await res.json();
+
+    // Show errors
+    const errorEl = document.getElementById('error-msg');
+    const errorMap = {
+      not_configured: 'App is not configured — see setup instructions above.',
+      access_denied: 'You denied the authorization request.',
+      state_mismatch: 'State mismatch — possible CSRF attack detected. Try again.',
+      token_exchange_failed: 'Token exchange failed — check your client secret.',
+      token_error: 'GitHub returned a token error.',
+      api_call_failed: 'Failed to call the GitHub API with the access token.',
+    };
+    const errCode = params.get('error');
+    if (errCode) {
+      errorEl.textContent = 'Error: ' + (errorMap[errCode] || errCode);
+      errorEl.classList.remove('hidden');
+    }
+
+    // Setup banner
+    if (!data.configured) {
+      document.getElementById('banner-config').classList.remove('hidden');
+    }
+
+    // Cards
+    if (data.loggedIn) {
+      document.getElementById('card-loggedin').classList.remove('hidden');
+      renderProfile(data.user);
+    } else {
+      document.getElementById('card-loggedout').classList.remove('hidden');
+    }
+
+    // Flow steps
+    if (data.lastFlow && data.lastFlow.steps && data.lastFlow.steps.length > 0) {
+      renderSteps(data.lastFlow);
+    }
+
+    // Clean URL
+    if (params.toString()) {
+      history.replaceState({}, '', '/');
+    }
+  }
+
+  function renderProfile(user) {
+    const el = document.getElementById('profile');
+    el.innerHTML = `
+      <img src="${user.avatar_url}" alt="avatar" />
+      <div class="profile-info">
+        <h3>${user.name || user.login}</h3>
+        <a href="${user.html_url}" target="_blank">@${user.login}</a>
+        ${user.bio ? `<p style="color:#8b949e;font-size:.85rem;margin-top:.3rem;">${user.bio}</p>` : ''}
+        <div class="profile-meta">
+          <span>${user.public_repos} repos</span>
+          <span>${user.followers} followers</span>
+          ${user.location ? `<span>${user.location}</span>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSteps(flow) {
+    const card = document.getElementById('flow-card');
+    const stepsEl = document.getElementById('steps');
+    card.classList.remove('hidden');
+    stepsEl.innerHTML = '';
+
+    flow.steps.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'step';
+
+      const detail = s.params || s.received || s.dataReceived || s.error;
+      let detailStr = '';
+      if (Array.isArray(detail)) {
+        detailStr = 'Fields returned: ' + detail.join(', ');
+      } else if (detail) {
+        detailStr = JSON.stringify(detail, null, 2);
+      }
+      if (s.endpoint) detailStr = 'GET ' + s.endpoint + '\n' + detailStr;
+
+      div.innerHTML = `
+        <div class="step-num">${s.step}</div>
+        <div class="step-body">
+          <div class="step-title">${s.title}</div>
+          <div class="step-desc">${s.description}</div>
+          ${detailStr ? `<div class="step-data">${escHtml(detailStr)}</div>` : ''}
+        </div>
+      `;
+      stepsEl.appendChild(div);
+    });
+
+    if (flow.startedAt && flow.completedAt) {
+      const ms = new Date(flow.completedAt) - new Date(flow.startedAt);
+      const timingEl = document.getElementById('timing');
+      timingEl.textContent = `Full flow completed in ~${ms}ms`;
+      timingEl.classList.remove('hidden');
+    }
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  init();
+</script>
+</body>
+</html>
